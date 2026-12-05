@@ -1,0 +1,36 @@
+/*
+ * Lamboorg Drive styles
+ *
+ *   tokens.css          sizes, radii, fonts, motion. Theme-independent
+ *   themes/light.css    color tokens for the light theme
+ *   themes/dark.css     color tokens for the dark theme
+ *   base.css            reset + global element styles
+ *   components/*.css    one file per UI area, colors only via theme tokens
+ *
+ * To add a theme: copy themes/dark.css, change the selector to
+ * [data-theme='yourname'], import it below, and register it in
+ * src/shared/themes.ts (+ the ThemeName type in src/shared/types.ts).
+ */
+
+@import './tokens.css';
+@import './themes/light.css';
+@import './themes/dark.css';
+@import './base.css';
+
+@import './components/layout.css';
+@import './components/titlebar.css';
+@import './components/tabs.css';
+@import './components/sidebar.css';
+@import './components/profile.css';
+@import './components/tooltip.css';
+@import './components/controls.css';
+@import './components/page.css';
+@import './components/files.css';
+@import './components/menu.css';
+@import './components/modal.css';
+@import './components/toast.css';
+@import './components/statusbar.css';
+@import './components/gate.css';
+@import './components/settings.css';
+@import './components/webview.css';
+@import './components/motion.css';

@@ -1,0 +1,35 @@
+appId: com.lamboorg.drive
+productName: Lamboorg Drive
+copyright: Copyright © 2026 Lamboorg
+
+directories:
+  buildResources: resources
+  output: dist
+
+files:
+  - out/**
+  - package.json
+
+linux:
+  target:
+    - AppImage
+    - pacman
+  executableName: lamboorg-drive
+  maintainer: Lamboorg <lamboorg@users.noreply.github.com>
+  vendor: Lamboorg
+  icon: resources/icon.png
+  category: Utility
+  synopsis: Proton Drive client for Linux
+  description: Fast, themeable Proton Drive client for Linux powered by Proton's official proton-drive CLI.
+  desktop:
+    entry:
+      Name: Lamboorg Drive
+      Comment: Proton Drive client for Linux
+      StartupWMClass: lamboorg-drive
+      Keywords: proton;drive;cloud;files;sync;
+
+appImage:
+  artifactName: lamboorg-drive-${version}-${arch}.${ext}
+
+pacman:
+  artifactName: lamboorg-drive-${version}-${arch}.${ext}

@@ -1,0 +1,157 @@
+/*
+ * Browser-style tabs. The active tab uses the page color and grows two
+ * inverted-radius "flares" at its feet so it flows into the page below.
+ * The strip starts (page radius + flare) in so the first tab's flare
+ * sits over the page and not over the sidebar corner.
+ */
+.tabstrip {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  flex: 1 1 auto; /* tabs use container queries, so the strip must size itself */
+  padding-left: calc(var(--page-radius) + var(--tab-flare));
+  overflow: hidden;
+}
+
+.tab {
+  -webkit-app-region: no-drag;
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 216px;
+  min-width: 46px;
+  height: var(--tab-h);
+  padding: 0 7px 0 12px;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  color: var(--tab-fg);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.tab:hover:not(.is-active) {
+  background: var(--tab-hover);
+  color: var(--text-2);
+}
+
+.tab.is-active {
+  z-index: 1;
+  background: var(--page);
+  color: var(--text);
+  flex-shrink: 0.4;
+  min-width: 110px;
+}
+
+/* the flares */
+.tab.is-active::before,
+.tab.is-active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: var(--tab-flare);
+  height: var(--tab-flare);
+  pointer-events: none;
+}
+
+.tab.is-active::before {
+  left: calc(var(--tab-flare) * -1);
+  background: radial-gradient(circle at 0 0, transparent calc(var(--tab-flare) - 0.5px), var(--page) var(--tab-flare));
+}
+
+.tab.is-active::after {
+  right: calc(var(--tab-flare) * -1);
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--tab-flare) - 0.5px), var(--page) var(--tab-flare));
+}
+
+/* separators between inactive tabs */
+.tab:not(.is-active):not(.is-before-active):not(:hover)::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 1px;
+  height: 14px;
+  margin-top: -7px;
+  background: var(--tab-sep);
+}
+
+.tab:not(.is-active):has(+ .tab:hover)::after {
+  display: none;
+}
+
+.tab__icon {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.tab.is-active .tab__icon {
+  opacity: 1;
+}
+
+.tab__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+
+.tab__close {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast),
+    background-color var(--dur-fast);
+}
+
+.tab:hover .tab__close,
+.tab.is-active .tab__close {
+  opacity: 1;
+}
+
+.tab__close:hover {
+  background: var(--hover-strong);
+  color: var(--text);
+}
+
+/* very narrow tabs: icon only */
+@container (max-width: 84px) {
+  .tab__title {
+    display: none;
+  }
+  .tab__close {
+    display: none;
+  }
+}
+
+.tabstrip__new {
+  -webkit-app-region: no-drag;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin: 0 0 3px 8px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-on-chrome);
+  transition:
+    background-color var(--dur-fast),
+    transform var(--dur) var(--ease-spring);
+}
+
+.tabstrip__new:hover {
+  background: var(--chrome-hover);
+  color: var(--text);
+  transform: rotate(90deg);
+}

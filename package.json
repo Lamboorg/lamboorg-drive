@@ -1,0 +1,43 @@
+{
+  "name": "lamboorg-drive",
+  "productName": "Lamboorg Drive",
+  "version": "0.1.0",
+  "description": "Lamboorg Drive: a fast, themeable Proton Drive client for Linux, powered by the official proton-drive CLI.",
+  "main": "./out/main/index.js",
+  "author": "Lamboorg",
+  "license": "MIT",
+  "homepage": "https://github.com/Lamboorg/lamboorg-drive",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Lamboorg/lamboorg-drive.git"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "dist": "electron-vite build && electron-builder --linux",
+    "dist:appimage": "electron-vite build && electron-builder --linux AppImage",
+    "dist:pacman": "electron-vite build && electron-builder --linux pacman"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource/michroma": "^5.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "lucide-react": "^1.87.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "desktopName": "lamboorg-drive.desktop",
+  "engines": {
+    "node": ">=20"
+  }
+}
