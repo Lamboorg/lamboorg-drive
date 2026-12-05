@@ -1,17 +1,23 @@
 # Builds the AppImage + pacman package and publishes them as a GitHub Release.
 # Installed apps auto-update from these releases (electron-updater reads latest-linux.yml).
 #
-# To release:  bump "version" in package.json, commit, then
-#   git tag v0.2.0 && git push origin v0.2.0
+# To release: bump "version" in package.json and push to main (or push a vX.Y.Z tag).
+# A version that's already released is skipped, so other package.json edits are harmless.
 name: Release
 
 on:
   push:
+    branches: [main]
+    paths: ['package.json', '.github/workflows/release.yml']
     tags: ['v*']
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   linux:
@@ -19,20 +25,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Already released?
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" != "tag" ] && git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+            echo "v$VERSION is already released, nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-node@v4
+        if: steps.version.outputs.skip != 'true'
         with:
           node-version: 22
           cache: npm
 
       - name: Tools for the pacman package
+        if: steps.version.outputs.skip != 'true'
         run: sudo apt-get update && sudo apt-get install -y libarchive-tools
 
-      - run: npm ci
+      - if: steps.version.outputs.skip != 'true'
+        run: npm ci
 
       - name: Typecheck + sync safety tests
+        if: steps.version.outputs.skip != 'true'
         run: npm run typecheck && npm test
 
-      - name: Build & publish release
+      - name: Build & publish v${{ steps.version.outputs.version }}
+        if: steps.version.outputs.skip != 'true'
         run: npx electron-vite build && npx electron-builder --linux --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

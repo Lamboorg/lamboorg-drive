@@ -217,14 +217,15 @@ src/
 
 ## Releasing
 
-Bump `version` in `package.json`, commit, then tag and push:
+Bump `version` in `package.json` and push to `main` (pushing a `vX.Y.Z` tag works too):
 
 ```fish
-git tag v0.2.1; and git push origin v0.2.1
+npm version patch --no-git-tag-version; and git commit -am "Release"; and git push
 ```
 
 The *Release* GitHub Action runs the tests, builds the AppImage + pacman package and publishes them as a
-GitHub Release with `latest-linux.yml`. Installed apps pick the update up on their own.
+GitHub Release (tag `vX.Y.Z`) with `latest-linux.yml`. Installed apps pick the update up on their own.
+Versions that are already released are skipped.
 
 ## Current limits (CLI-side) & roadmap
 
