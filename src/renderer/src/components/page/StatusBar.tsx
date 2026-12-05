@@ -4,6 +4,7 @@ import type { Transfer } from '@shared/types'
 import { api } from '../../api'
 import { useTransfers } from '../../state/transfers'
 import { Spinner } from '../common/Spinner'
+import { SyncIndicator } from './SyncIndicator'
 
 const KIND_ICON = { upload: Upload, download: Download, open: ExternalLink, offline: HardDriveDownload }
 const KIND_VERB = { upload: 'Uploading', download: 'Downloading', open: 'Opening', offline: 'Saving offline' }
@@ -12,7 +13,10 @@ export function StatusBar({ left }: { left: ReactNode }) {
   return (
     <footer className="statusbar">
       <div className="statusbar__left">{left}</div>
-      <TransferIndicator />
+      <div className="statusbar__right">
+        <SyncIndicator />
+        <TransferIndicator />
+      </div>
     </footer>
   )
 }

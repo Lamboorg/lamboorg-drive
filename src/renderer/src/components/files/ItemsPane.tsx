@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Cloud, HardDriveDownload, LayoutGrid, Link2, List, MoreHorizontal } from 'lucide-react'
+import { ArrowDown, ArrowUp, Cloud, CloudCheck, HardDriveDownload, LayoutGrid, Link2, List, MoreHorizontal } from 'lucide-react'
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { DriveItem } from '@shared/types'
 import { api } from '../../api'
@@ -351,7 +351,11 @@ export function ItemsPane(props: Props) {
               >
                 <div className={`tile__art tile__art--${item.type}`}>
                   <FileIcon item={item} size={30} />
-                  {item.offline && <HardDriveDownload className="tile__badge" size={13} />}
+                  {item.synced ? (
+                    <CloudCheck className="tile__badge" size={13} />
+                  ) : (
+                    item.offline && <HardDriveDownload className="tile__badge" size={13} />
+                  )}
                 </div>
                 <div className="tile__name" title={item.name}>
                   {item.name}
@@ -398,9 +402,9 @@ export function ItemsPane(props: Props) {
                 <span className="tcell muted">{formatDate(dateOf(item))}</span>
                 <span className="tcell muted">{item.type === 'folder' ? '—' : formatBytes(item.size)}</span>
                 {showAvailability && (
-                  <span className={`tcell avail${item.offline ? ' is-offline' : ''}`}>
-                    {item.offline ? <HardDriveDownload size={14} /> : <Cloud size={14} />}
-                    {item.offline ? 'Available offline' : 'Online only'}
+                  <span className={`tcell avail${item.offline || item.synced ? ' is-offline' : ''}`}>
+                    {item.synced ? <CloudCheck size={14} /> : item.offline ? <HardDriveDownload size={14} /> : <Cloud size={14} />}
+                    {item.synced ? 'Synced' : item.offline ? 'Available offline' : 'Online only'}
                   </span>
                 )}
                 <span className="tcell tcell--actions">

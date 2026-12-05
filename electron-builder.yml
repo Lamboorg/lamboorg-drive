@@ -10,6 +10,13 @@ files:
   - out/**
   - package.json
 
+# Auto-updates come from GitHub Releases (see .github/workflows/release.yml).
+publish:
+  provider: github
+  owner: Lamboorg
+  repo: lamboorg-drive
+  releaseType: release
+
 linux:
   target:
     - AppImage
@@ -17,10 +24,10 @@ linux:
   executableName: lamboorg-drive
   maintainer: Lamboorg <lamboorg@users.noreply.github.com>
   vendor: Lamboorg
-  icon: resources/icon.png
+  icon: resources/icons
   category: Utility
   synopsis: Proton Drive client for Linux
-  description: Fast, themeable Proton Drive client for Linux powered by Proton's official proton-drive CLI.
+  description: Fast, themeable Proton Drive client for Linux with two-way sync, powered by Proton's official proton-drive CLI.
   desktop:
     entry:
       Name: Lamboorg Drive
@@ -29,7 +36,7 @@ linux:
       Keywords: proton;drive;cloud;files;sync;
 
 appImage:
-  artifactName: lamboorg-drive-${version}-${arch}.${ext}
+  artifactName: Lamboorg-Drive-${version}-${arch}.${ext}
 
 pacman:
   artifactName: lamboorg-drive-${version}-${arch}.${ext}

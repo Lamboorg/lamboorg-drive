@@ -130,6 +130,20 @@ export function useItemActions() {
         )
       },
 
+      async syncFolder(item: DriveItem) {
+        const status = await api.sync.status()
+        if (!status.available) return ui.toast('Sync needs your Proton account (not demo mode).', { kind: 'error' })
+        const ok = await ui.confirm({
+          title: `Sync "${item.name}"?`,
+          message: `"${item.name}" will be kept identical with ${status.localDir} (instead of your whole drive). The first sync only merges: nothing gets deleted, different versions are both kept.`,
+          confirmLabel: 'Start syncing'
+        })
+        if (!ok) return
+        await api.sync.setRemote(item.ref, item.name)
+        await api.sync.setEnabled(true)
+        ui.toast(`Syncing "${item.name}" with ${status.localDir}`, { kind: 'success' })
+      },
+
       reveal(item: DriveItem) {
         void api.drive.revealOffline(toRef(item))
       },

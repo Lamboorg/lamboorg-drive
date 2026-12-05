@@ -19,8 +19,20 @@ export const EVENT_CHANNELS = [
   'signin:event',
   'drive:changed',
   'transfers:changed',
-  'webview:shortcut'
+  'webview:shortcut',
+  'sync:status',
+  'update:status'
 ] as const
 
 /** Renderer → main handler namespaces the preload lets through. */
-export const INVOKE_PREFIXES = ['window:', 'settings:', 'backend:', 'drive:', 'transfers:', 'shell:'] as const
+export const INVOKE_PREFIXES = [
+  'window:',
+  'settings:',
+  'backend:',
+  'drive:',
+  'transfers:',
+  'shell:',
+  'sync:',
+  'update:',
+  'app:'
+] as const

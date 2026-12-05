@@ -120,3 +120,134 @@
 .xfer__row.is-error .xfer__state {
   color: var(--danger);
 }
+
+.statusbar__right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.syncbtn.is-muted {
+  color: var(--text-3);
+}
+
+.syncbtn.is-warn {
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+}
+
+.syncbtn.is-error {
+  color: var(--danger);
+}
+
+.syncpop {
+  width: 380px;
+  max-height: 520px;
+}
+
+.syncpop__pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 8px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.syncpop__side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  font-size: var(--fs-xs);
+  text-align: left;
+}
+
+button.syncpop__side:hover .syncpop__path {
+  text-decoration: underline;
+}
+
+.syncpop__path {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+
+.syncpop__alert {
+  margin: 0 4px 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: var(--fs-sm);
+}
+
+.syncpop__alert p {
+  margin: 6px 0;
+  line-height: 1.5;
+}
+
+.syncpop__alert-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.syncpop__examples {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.syncpop__error,
+.syncpop__note {
+  margin: 0 4px 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+  user-select: text;
+}
+
+.syncpop__error {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.syncpop__note {
+  color: var(--text-2);
+  background: var(--surface-sunken);
+}
+
+.syncpop__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 8px;
+  font-size: var(--fs-xs);
+}
+
+.syncpop__activity {
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+}
+
+.syncpop__time {
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.xfer__row.is-error .xfer__kind,
+.xfer__row.is-conflict .xfer__kind {
+  color: var(--warn-fg);
+}

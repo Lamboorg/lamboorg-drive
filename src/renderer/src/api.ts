@@ -73,6 +73,27 @@ export const api: LamboorgApi = {
     openExternal: (url) => call('shell:open-external', url),
     showInFolder: (path) => call('shell:show-in-folder', path)
   },
+  sync: {
+    status: () => call('sync:status'),
+    setEnabled: (enabled) => call('sync:set-enabled', enabled),
+    now: () => call('sync:now'),
+    resolveDeletes: (mode) => call('sync:resolve-deletes', mode),
+    openFolder: () => call('sync:open-folder'),
+    pickLocalDir: () => call('sync:pick-local-dir'),
+    setRemote: (ref, name) => call('sync:set-remote', ref, name),
+    onStatus: (cb) => on('sync:status', cb)
+  },
+  update: {
+    status: () => call('update:status'),
+    check: () => call('update:check'),
+    download: () => call('update:download'),
+    install: () => call('update:install'),
+    onStatus: (cb) => on('update:status', cb)
+  },
+  app: {
+    info: () => call('app:info'),
+    quit: () => call('app:quit')
+  },
   onWebviewShortcut: (cb) => on('webview:shortcut', cb),
   pathForFile: (file) => bridge.pathForFile(file)
 }

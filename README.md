@@ -1,6 +1,6 @@
 # Lamboorg Drive
 
-A fast, themeable **Proton Drive client for Linux**, because the official one is still "in development".
+A fast, themeable **Proton Drive client for Linux** with **two-way sync**, because the official one is still "in development".
 
 Built with Electron + React + TypeScript. It doesn't reverse-engineer anything: it drives Proton's own
 **official `proton-drive` CLI** (built on the Proton Drive SDK), so encryption, sign-in and the API stay
@@ -11,6 +11,26 @@ Proton's code. Lamboorg Drive is the UI on top.
 | ![Dark](docs/screenshots/dark.png) | ![Light](docs/screenshots/light.png) |
 
 ![Browser-style tabs](docs/screenshots/tabs.png)
+
+## Install (AppImage, any distro)
+
+1. Install Proton's official CLI once (the app talks to Proton through it):
+   ```bash
+   mkdir -p ~/.local/bin
+   curl -fL -o ~/.local/bin/proton-drive https://proton.me/download/drive/cli/0.9.0/linux-x64/proton-drive
+   chmod +x ~/.local/bin/proton-drive
+   ```
+   (check the SHA-512 on <https://proton.me/download/drive/cli/index.html>)
+2. Download **`Lamboorg-Drive-x.y.z-x86_64.AppImage`** from
+   [Releases](https://github.com/Lamboorg/lamboorg-drive/releases/latest), then:
+   ```bash
+   chmod +x Lamboorg-Drive-*.AppImage
+   ./Lamboorg-Drive-*.AppImage
+   ```
+   If it doesn't start, install FUSE 2 (`fuse2` on Arch, `libfuse2` on Debian/Ubuntu).
+3. Click **Sign in with browser**. The app **updates itself** from GitHub Releases after that.
+
+Arch/CachyOS users can also grab the `.pacman` package from the same release: `sudo pacman -U lamboorg-drive-*.pacman`.
 
 ## Features
 
@@ -28,6 +48,10 @@ Proton's code. Lamboorg Drive is the UI on top.
 - **Account menu**: storage, client settings, and Proton's own **account/Drive settings wrapped inside the
   app as a tab** (sandboxed webview), or open them in your browser
 - Transfers indicator with cancel, toasts, keyboard shortcuts everywhere
+- **Two-way sync** of a folder on your PC with your whole drive (or one folder). Reacts to changes as they
+  happen, built safety-first (see below)
+- **Tray icon**: closing the window keeps sync running; optional start on login (hidden in the tray)
+- **Auto-updates** from GitHub Releases (AppImage + pacman package)
 - **Demo mode** with fake data, handy for UI work without touching your account
 
 ## Quick start (CachyOS / Arch, fish-friendly)
@@ -74,6 +98,38 @@ sudo pacman -U dist/lamboorg-drive-*-x64.pacman      # menu entry + icon, launch
 
 Or build a portable AppImage with `npm run dist:appimage` (needs `fuse2`).
 
+## Two-way sync: how it stays safe
+
+Turn it on in **Settings → Two-way sync** (or right-click a folder → *Sync this folder to this PC*). By default
+`~/Proton Drive` ↔ *My files*.
+
+- **It knows which side changed.** After every round it stores a snapshot of both sides. A file only counts as
+  "deleted" if it was seen in sync before. A missing file without history is just new on the other side.
+- **First sync only merges.** Files on one side are copied to the other, identical files are matched by
+  SHA-1, nothing is deleted.
+- **Newest edit wins, nothing is lost.** If a file changed on both sides, the more recent edit keeps the
+  name and the other version is saved next to it as `name (conflict 2026-12-05 1403 local).ext`.
+- **Delete vs. edit → the edit wins.** Deleted here but edited on Proton (or the reverse)? The file is kept.
+- **Deletions are recoverable.** Proton-side deletes go to Proton's trash, local deletes go to your system
+  trash. Uploads create new revisions, so Proton's version history keeps older versions.
+- **Mass deletions pause.** If one round would delete more than 25 files (adjustable) or most of your files,
+  sync stops and asks: *Delete (to trash)* or *Restore them*.
+- **Errors never look like deletions.** A failed Proton listing or a missing/unmounted sync folder aborts the
+  round instead of deleting anything.
+- **No half files.** Downloads land in a hidden staging folder and are moved into place atomically, after
+  re-checking that you didn't edit the file meanwhile. Files still being written are left until they settle.
+  Temp/lock files (`.part`, `.~lock.*`, `~$*`, …) are ignored.
+- **Renames are renames.** Moving/renaming a file or folder on either side is replayed as a move, not
+  re-uploaded/re-downloaded.
+
+![Sync panel](docs/screenshots/sync.png)
+
+These rules are covered by automated tests (`npm test`, see `test/sync.test.ts`), which also run before
+every release.
+
+How it reacts: local changes are picked up instantly through a file watcher, and Proton is checked every
+2 minutes (adjustable; the CLI has no push notifications yet).
+
 ## How it works
 
 ```
@@ -114,6 +170,12 @@ src/
       proton/provider.ts      Proton backend
       proton/mapper.ts        CLI JSON → DriveItem
       demo-provider.ts        fake data
+    sync/
+      planner.ts              pure decision table (what to do for each path) + rename detection
+      engine.ts               runs one sync round safely (transfers, conflicts, trash)
+      manager.ts              watcher, interval, status → UI
+      scan.ts, ignore.ts      local/remote scanning, ignored temp files
+    tray.ts, updater.ts       tray icon, auto-updates (electron-updater + GitHub Releases)
   preload/index.ts            tiny allowlisted IPC bridge
   shared/                     types shared by all processes
   renderer/src/
@@ -151,18 +213,29 @@ src/
 | Search · Refresh | `Ctrl+K` · `Ctrl+R` |
 | New folder · Upload | `Ctrl+Shift+N` · `Ctrl+U` |
 | Rename · Trash · Open in new tab | `F2` · `Delete` · middle-click |
-| Settings · DevTools | `Ctrl+,` · `Ctrl+Shift+I` |
+| Settings · DevTools · Quit | `Ctrl+,` · `Ctrl+Shift+I` · `Ctrl+Q` |
+
+## Releasing
+
+Bump `version` in `package.json`, commit, then tag and push:
+
+```fish
+git tag v0.2.1; and git push origin v0.2.1
+```
+
+The *Release* GitHub Action runs the tests, builds the AppImage + pacman package and publishes them as a
+GitHub Release with `latest-linux.yml`. Installed apps pick the update up on their own.
 
 ## Current limits (CLI-side) & roadmap
 
-- **No background two-way sync yet.** The CLI does point-in-time operations. "Available offline" is a
-  one-time copy you can refresh. Real sync (watch `~/Lamboorg Drive`, push changes) is the next big step.
+- **Proton changes are polled**, not pushed (the CLI has no live events). Local changes sync instantly.
+- **Sync talks to Proton one CLI process per call**, so the first sync of a huge drive takes a while.
 - **Storage total**: the CLI only reports used space, not your plan quota. Manage storage opens Proton's page.
 - **Transfer progress** shows running/done, not a percentage (the CLI's JSON mode doesn't stream progress).
 - **Recent** is local history (files opened/downloaded here). Proton doesn't expose a recents list.
 - Trashed folders can't be browsed into (CLI limit). Restore them first.
-- Ideas: thumbnails, Photos/Albums tab, share management (invite people), tray icon, persistent CLI session
-  via the interactive shell for faster calls.
+- Ideas: in-app CLI installer, thumbnails, Photos/Albums tab, share management (invite people),
+  persistent CLI session via the interactive shell for faster calls, selective sync.
 
 ## Troubleshooting
 
@@ -172,7 +245,11 @@ src/
 - **`Illegal instruction` from proton-drive**: use the `linux/x64-baseline` build from Proton's download page.
 - **Blank window or flicker on NVIDIA + Wayland**: run it through XWayland with `LAMBOORG_X11=1 npm run dev`
   (or `LAMBOORG_X11=1 lamboorg-drive` for the installed app).
-- **Where's my data?** Settings: `~/.config/Lamboorg Drive/`. Offline copies: `~/Lamboorg Drive/`.
+- **No tray icon on GNOME**: enable the *AppIndicator and KStatusNotifierItem Support* extension
+  (`gnome-shell-extension-appindicator`). Without it, closing the window still keeps sync running. Launch the
+  app again to bring the window back, or turn off *Keep running in the tray* in Settings.
+- **Where's my data?** Settings and sync state: `~/.config/Lamboorg Drive/`. Sync folder: `~/Proton Drive/`.
+  Offline copies: `~/Lamboorg Drive/`.
   Open-file cache: `~/.cache/lamboorg-drive/`. CLI session: your keyring (`ch.proton.drive/drive-sdk-cli`).
 
 ## License

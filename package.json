@@ -1,8 +1,8 @@
 {
   "name": "lamboorg-drive",
   "productName": "Lamboorg Drive",
-  "version": "0.1.0",
-  "description": "Lamboorg Drive: a fast, themeable Proton Drive client for Linux, powered by the official proton-drive CLI.",
+  "version": "0.2.0",
+  "description": "Lamboorg Drive: a fast, themeable Proton Drive client for Linux with two-way sync, powered by the official proton-drive CLI.",
   "main": "./out/main/index.js",
   "author": "Lamboorg",
   "license": "MIT",
@@ -18,7 +18,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "dist": "electron-vite build && electron-builder --linux",
     "dist:appimage": "electron-vite build && electron-builder --linux AppImage",
-    "dist:pacman": "electron-vite build && electron-builder --linux pacman"
+    "dist:pacman": "electron-vite build && electron-builder --linux pacman",
+    "test": "node scripts/test.mjs",
+    "release:local": "electron-vite build && electron-builder --linux AppImage --publish never"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -39,5 +41,8 @@
   "desktopName": "lamboorg-drive.desktop",
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

@@ -1,0 +1,38 @@
+# Builds the AppImage + pacman package and publishes them as a GitHub Release.
+# Installed apps auto-update from these releases (electron-updater reads latest-linux.yml).
+#
+# To release:  bump "version" in package.json, commit, then
+#   git tag v0.2.0 && git push origin v0.2.0
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Tools for the pacman package
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+
+      - run: npm ci
+
+      - name: Typecheck + sync safety tests
+        run: npm run typecheck && npm test
+
+      - name: Build & publish release
+        run: npx electron-vite build && npx electron-builder --linux --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

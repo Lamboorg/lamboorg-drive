@@ -14,7 +14,16 @@ const defaults = (): Settings => ({
   skipThumbnails: false,
   uploadConflict: 'create-new-revision',
   signInInApp: false,
-  viewMode: 'list'
+  viewMode: 'list',
+  syncEnabled: false,
+  syncLocalDir: join(app.getPath('home'), 'Proton Drive'),
+  syncRemoteRef: null,
+  syncRemoteName: 'My files',
+  syncIntervalSec: 120,
+  syncMaxDeletes: 25,
+  runInBackground: true,
+  startOnLogin: false,
+  autoUpdate: true
 })
 
 let store: JsonStore<Settings> | null = null
@@ -33,6 +42,12 @@ export function updateSettings(patch: Partial<Settings>): Settings {
   if (clean.theme && !THEME_NAMES.includes(clean.theme)) delete clean.theme
   if (clean.tooltipDelay !== undefined) {
     clean.tooltipDelay = Math.min(3000, Math.max(0, Math.round(clean.tooltipDelay)))
+  }
+  if (clean.syncIntervalSec !== undefined) {
+    clean.syncIntervalSec = Math.min(3600, Math.max(30, Math.round(clean.syncIntervalSec)))
+  }
+  if (clean.syncMaxDeletes !== undefined) {
+    clean.syncMaxDeletes = Math.min(10_000, Math.max(1, Math.round(clean.syncMaxDeletes)))
   }
   return getStore().patch(clean)
 }

@@ -13,6 +13,8 @@ export interface CliNode {
   trashTime?: string
   totalStorageSize?: number
   activeRevision?: {
+    uid?: string
+    claimedDigests?: { sha1?: string }
     creationTime?: string
     storageSize?: number
     claimedSize?: number
@@ -68,7 +70,9 @@ export function toItem(node: CliNode, ref: string): DriveItem {
     created: node.creationTime,
     trashed: node.trashTime,
     isShared: node.isShared,
-    owner: node.ownedBy?.email
+    owner: node.ownedBy?.email,
+    revision: isFolder ? undefined : rev?.uid,
+    sha1: isFolder ? undefined : rev?.claimedDigests?.sha1
   }
 }
 

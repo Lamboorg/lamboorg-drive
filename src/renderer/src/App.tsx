@@ -2,6 +2,7 @@ import { Sidebar } from './components/sidebar/Sidebar'
 import { TitleBar } from './components/titlebar/TitleBar'
 import { BackendProvider, useBackend } from './state/backend'
 import { SettingsProvider } from './state/settings'
+import { StatusProvider } from './state/status'
 import { useShortcuts } from './state/shortcuts'
 import { currentLoc, type Tab, TabsProvider, useTabs } from './state/tabs'
 import { TransfersProvider } from './state/transfers'
@@ -20,7 +21,9 @@ export function App() {
       <UiProvider>
         <BackendProvider>
           <TransfersProvider>
-            <Shell />
+            <StatusProvider>
+              <Shell />
+            </StatusProvider>
           </TransfersProvider>
         </BackendProvider>
       </UiProvider>

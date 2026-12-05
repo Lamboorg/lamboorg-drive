@@ -8,6 +8,7 @@ import {
   Link2,
   PanelTopOpen,
   Pencil,
+  RefreshCw,
   RotateCcw,
   Trash2,
   XCircle
@@ -65,6 +66,9 @@ export function itemMenu(sel: DriveItem[], { variant, actions, open, trail }: Me
       { label: 'Open', icon: FolderOpen, hint: 'Enter', onSelect: () => open(one, { newTab: false }) },
       { label: 'Open in new tab', icon: PanelTopOpen, hint: 'Middle-click', onSelect: () => open(one, { newTab: true }) }
     )
+    if (variant === 'files') {
+      entries.push({ label: 'Sync this folder to this PC…', icon: RefreshCw, onSelect: () => void actions.syncFolder(one) })
+    }
   } else {
     entries.push({ label: 'Open', icon: ExternalLink, hint: 'Enter', onSelect: () => open(one, { newTab: false }) })
   }

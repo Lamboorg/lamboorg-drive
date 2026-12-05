@@ -22,6 +22,11 @@ export interface DriveItem {
   owner?: string
   /** Filled in by the main process: a local offline copy exists. */
   offline?: boolean
+  /** Filled in by the main process: kept in sync with the local sync folder. */
+  synced?: boolean
+  /** Active revision id (changes on every upload) and its SHA-1, when the backend knows them. */
+  revision?: string
+  sha1?: string
 }
 
 /** Minimal handle the backend needs to act on an item. */
@@ -85,6 +90,58 @@ export interface Settings {
   /** Open the Proton sign-in page inside the app instead of the system browser. */
   signInInApp: boolean
   viewMode: 'list' | 'grid'
+  // ---- two-way sync
+  syncEnabled: boolean
+  /** Local folder kept in sync. */
+  syncLocalDir: string
+  /** Proton folder kept in sync. null = the whole drive (My files). */
+  syncRemoteRef: string | null
+  syncRemoteName: string
+  /** How often to check Proton for changes (local changes are picked up right away). */
+  syncIntervalSec: number
+  /** Ask before a round would delete more than this many files. */
+  syncMaxDeletes: number
+  // ---- background
+  /** Closing the window keeps the app running in the tray (sync continues). */
+  runInBackground: boolean
+  /** Start hidden in the tray when you log in (installed builds only). */
+  startOnLogin: boolean
+  // ---- updates
+  autoUpdate: boolean
+}
+
+export interface SyncActivity {
+  at: string
+  kind: 'upload' | 'download' | 'trash-local' | 'trash-remote' | 'rename' | 'conflict' | 'mkdir' | 'error'
+  path: string
+  detail?: string
+}
+
+export interface SyncStatus {
+  /** Sync needs a signed-in Proton account (not demo mode). */
+  available: boolean
+  enabled: boolean
+  state: 'unavailable' | 'off' | 'idle' | 'syncing' | 'needs-confirm' | 'error'
+  localDir: string
+  remoteName: string
+  lastSyncAt?: string
+  message?: string
+  progress?: { done: number; total: number }
+  /** Deletions waiting for the user's OK. */
+  held?: { local: number; remote: number; examples: string[] }
+  activity: SyncActivity[]
+  tracked: number
+}
+
+export interface UpdateStatus {
+  /** Only packaged builds (AppImage / pacman) can update themselves. */
+  supported: boolean
+  state: 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'up-to-date' | 'error'
+  currentVersion: string
+  version?: string
+  percent?: number
+  message?: string
+  checkedAt?: string
 }
 
 export type TransferKind = 'upload' | 'download' | 'open' | 'offline'

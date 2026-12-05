@@ -1,16 +1,23 @@
-import { BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { THEMES } from '@shared/themes'
 import type { BackendMode, DriveItem, IpcResult, ItemRef, Settings } from '@shared/types'
+import { canAutostart, setAutostart } from './autostart'
 import { DriveService } from './drive/service'
 import { DriveError } from './errors'
 import { getSettings, updateSettings } from './settings'
+import type { Updater } from './updater'
 
 /**
  * All renderer → main calls. Every handler returns an IpcResult so the
  * renderer gets a clean error message (and code) instead of Electron's
  * "Error invoking remote method" noise.
  */
-export function registerIpc(service: DriveService, getWin: () => BrowserWindow | null): void {
+export function registerIpc(
+  service: DriveService,
+  updater: Updater,
+  getWin: () => BrowserWindow | null,
+  appActions: { quit: () => void }
+): void {
   const handle = (channel: string, fn: (...args: any[]) => unknown) => {
     ipcMain.handle(channel, async (_event, ...args): Promise<IpcResult<unknown>> => {
       try {
@@ -38,9 +45,12 @@ export function registerIpc(service: DriveService, getWin: () => BrowserWindow |
 
   // ---- settings
   handle('settings:get', () => getSettings())
-  handle('settings:set', (patch: Partial<Settings>) => {
+  handle('settings:set', async (patch: Partial<Settings>) => {
     const next = updateSettings(asObject(patch) as Partial<Settings>)
     if (patch.theme) getWin()?.setBackgroundColor(THEMES[next.theme].windowBackground)
+    if (Object.keys(patch).some((k) => k.startsWith('sync') || k === 'skipThumbnails')) service.sync.refresh()
+    if (patch.autoUpdate !== undefined) updater.setAutoDownload(next.autoUpdate)
+    if (patch.startOnLogin !== undefined) await setAutostart(next.startOnLogin)
     return next
   })
 
@@ -86,6 +96,47 @@ export function registerIpc(service: DriveService, getWin: () => BrowserWindow |
   handle('transfers:list', () => service.transfers.list())
   handle('transfers:cancel', (id: string) => service.transfers.cancel(str(id)))
   handle('transfers:clear', () => service.transfers.clearFinished())
+
+  // ---- two-way sync
+  handle('sync:status', () => service.sync.getStatus())
+  handle('sync:set-enabled', (enabled: boolean) => {
+    updateSettings({ syncEnabled: !!enabled })
+    service.sync.refresh()
+    return service.sync.getStatus()
+  })
+  handle('sync:now', () => service.sync.syncNow())
+  handle('sync:resolve-deletes', (mode: 'allow' | 'restore') =>
+    service.sync.resolveDeletes(mode === 'allow' ? 'allow' : 'restore')
+  )
+  handle('sync:open-folder', () => service.sync.openFolder())
+  handle('sync:pick-local-dir', async () => {
+    const win = getWin()
+    const opts: Electron.OpenDialogOptions = {
+      title: 'Folder to keep in sync',
+      defaultPath: getSettings().syncLocalDir,
+      properties: ['openDirectory', 'createDirectory']
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (res.canceled || !res.filePaths[0]) return null
+    updateSettings({ syncLocalDir: res.filePaths[0] })
+    service.sync.refresh()
+    return res.filePaths[0]
+  })
+  handle('sync:set-remote', (ref: string | null, name: string) => {
+    updateSettings({ syncRemoteRef: ref === null ? null : str(ref), syncRemoteName: ref === null ? 'My files' : str(name) })
+    service.sync.refresh()
+    return service.sync.getStatus()
+  })
+
+  // ---- updates
+  handle('update:status', () => updater.getStatus())
+  handle('update:check', () => updater.check())
+  handle('update:download', () => updater.download())
+  handle('update:install', () => updater.install())
+
+  // ---- app
+  handle('app:info', () => ({ version: app.getVersion(), packaged: app.isPackaged, canAutostart: canAutostart() }))
+  handle('app:quit', () => appActions.quit())
 
   // ---- shell
   handle('shell:open-external', (url: string) => {

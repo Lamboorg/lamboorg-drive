@@ -9,7 +9,9 @@ import type {
   SharedListing,
   SignInEvent,
   StorageInfo,
-  Transfer
+  SyncStatus,
+  Transfer,
+  UpdateStatus
 } from './types'
 
 /** The API the preload script exposes to the renderer as `window.lamboorg`. */
@@ -69,6 +71,28 @@ export interface LamboorgApi {
   shell: {
     openExternal(url: string): Promise<void>
     showInFolder(path: string): Promise<void>
+  }
+  sync: {
+    status(): Promise<SyncStatus>
+    setEnabled(enabled: boolean): Promise<SyncStatus>
+    now(): Promise<void>
+    resolveDeletes(mode: 'allow' | 'restore'): Promise<void>
+    openFolder(): Promise<void>
+    pickLocalDir(): Promise<string | null>
+    /** null = whole drive */
+    setRemote(ref: string | null, name: string): Promise<SyncStatus>
+    onStatus(cb: (s: SyncStatus) => void): () => void
+  }
+  update: {
+    status(): Promise<UpdateStatus>
+    check(): Promise<UpdateStatus>
+    download(): Promise<void>
+    install(): Promise<void>
+    onStatus(cb: (s: UpdateStatus) => void): () => void
+  }
+  app: {
+    info(): Promise<{ version: string; packaged: boolean; canAutostart: boolean }>
+    quit(): Promise<void>
   }
   /** Tab shortcuts pressed while focus was inside a Proton webview. */
   onWebviewShortcut(cb: (e: { key: string; ctrl: boolean; shift: boolean; alt: boolean }) => void): () => void

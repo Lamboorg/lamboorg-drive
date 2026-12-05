@@ -4,7 +4,13 @@ import { THEMES } from '@shared/themes'
 import { getSettings } from '../settings'
 import icon from '../../../resources/icon.png?asset'
 
-export function createMainWindow(): BrowserWindow {
+let onQuitShortcut: (() => void) | null = null
+/** Ctrl+Q really quits (closing the window only hides it to the tray). */
+export function setQuitShortcutHandler(fn: () => void): void {
+  onQuitShortcut = fn
+}
+
+export function createMainWindow({ hidden = false }: { hidden?: boolean } = {}): BrowserWindow {
   const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize
   const settings = getSettings()
 
@@ -28,7 +34,8 @@ export function createMainWindow(): BrowserWindow {
     }
   })
 
-  win.once('ready-to-show', () => win.show())
+  // `--hidden` (autostart) keeps the window in the tray until opened.
+  win.once('ready-to-show', () => !hidden && win.show())
 
   const sendMax = () => win.webContents.send('window:maximized', win.isMaximized())
   win.on('maximize', sendMax)
@@ -36,11 +43,16 @@ export function createMainWindow(): BrowserWindow {
   win.on('enter-full-screen', sendMax)
   win.on('leave-full-screen', sendMax)
 
-  // No application menu (it would steal Ctrl+W / Ctrl+R); keep a devtools shortcut.
+  // No application menu (it would steal Ctrl+W / Ctrl+R); keep a devtools shortcut and Ctrl+Q.
   win.webContents.on('before-input-event', (event, input) => {
-    if (input.type === 'keyDown' && input.control && input.shift && input.key.toLowerCase() === 'i') {
+    if (input.type !== 'keyDown' || !input.control) return
+    const key = input.key.toLowerCase()
+    if (input.shift && key === 'i') {
       win.webContents.toggleDevTools()
       event.preventDefault()
+    } else if (key === 'q') {
+      event.preventDefault()
+      onQuitShortcut?.()
     }
   })
 

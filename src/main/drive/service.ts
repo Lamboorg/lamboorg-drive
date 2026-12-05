@@ -16,6 +16,7 @@ import type {
   TransferKind
 } from '@shared/types'
 import { DriveError } from '../errors'
+import { SyncManager } from '../sync/manager'
 import { getSettings, updateSettings } from '../settings'
 import { openSignInWindow, closeSignInWindow } from '../windows/signin'
 import { DemoProvider } from './demo-provider'
@@ -33,6 +34,7 @@ type Emit = (channel: string, payload: unknown) => void
  */
 export class DriveService {
   readonly transfers = new TransferManager()
+  readonly sync: SyncManager
   private provider: DriveProvider | null = null
   private demo: DemoProvider | null = null
   private proton: ProtonProvider | null = null
@@ -43,11 +45,18 @@ export class DriveService {
 
   constructor(private emit: Emit) {
     this.transfers.on('change', (list) => this.emit('transfers:changed', list))
+    this.sync = new SyncManager(() => this.provider, emit)
   }
 
   // ------------------------------------------------------------- backend
 
   async status(): Promise<BackendStatus> {
+    const status = await this.computeStatus()
+    this.sync.refresh() // start/stop background sync for the new state
+    return status
+  }
+
+  private async computeStatus(): Promise<BackendStatus> {
     const settings = getSettings()
 
     if (settings.mode === 'demo') {
@@ -148,7 +157,8 @@ export class DriveService {
 
   async list(ref: string): Promise<Listing> {
     const listing = await this.require().list(ref)
-    return { ...listing, items: this.offline().annotate(listing.items) }
+    const items = this.offline().annotate(listing.items).map((i) => ({ ...i, synced: this.sync.isTracked(i.id) }))
+    return { ...listing, items }
   }
 
   async shared(): Promise<SharedListing> {
@@ -173,23 +183,24 @@ export class DriveService {
   // ------------------------------------------------------------- mutations
 
   createFolder(parentRef: string, name: string): Promise<void> {
-    return this.require().createFolder(parentRef, validName(name))
+    return this.require().createFolder(parentRef, validName(name)).then(() => this.sync.trigger(3000))
   }
 
   rename(item: ItemRef, newName: string): Promise<void> {
-    return this.require().rename(item, validName(newName))
+    return this.require().rename(item, validName(newName)).then(() => this.sync.trigger(3000))
   }
 
   move(items: ItemRef[], targetRef: string): Promise<void> {
-    return this.require().move(items, targetRef)
+    return this.require().move(items, targetRef).then(() => this.sync.trigger(3000))
   }
 
   async trashItems(items: ItemRef[]): Promise<void> {
     await this.require().trashItems(items)
+    this.sync.trigger(3000)
   }
 
   restore(items: ItemRef[]): Promise<void> {
-    return this.require().restore(items)
+    return this.require().restore(items).then(() => this.sync.trigger(3000))
   }
 
   async deleteForever(items: ItemRef[]): Promise<void> {
@@ -198,7 +209,7 @@ export class DriveService {
   }
 
   emptyTrash(): Promise<void> {
-    return this.require().emptyTrash()
+    return this.require().emptyTrash().then(() => this.sync.trigger(3000))
   }
 
   async shareLink(item: ItemRef): Promise<string> {
@@ -232,6 +243,7 @@ export class DriveService {
       })
     )
     this.emit('drive:changed', { parentRef })
+    this.sync.trigger(3000)
   }
 
   async download(win: BrowserWindow | null, items: ItemRef[]): Promise<string | null> {
@@ -298,6 +310,7 @@ export class DriveService {
   }
 
   dispose(): void {
+    this.sync.stop()
     this.cancelSignIn()
     for (const t of this.transfers.list()) this.transfers.cancel(t.id)
   }
