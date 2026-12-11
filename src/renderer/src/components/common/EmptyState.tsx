@@ -13,7 +13,7 @@ export function EmptyState({ icon: Icon, title, text, action }: { icon: LucideIc
       </div>
       <p className="empty__title">{title}</p>
       {text && <p className="empty__text">{text}</p>}
-      {action}
+      {action && <div className="empty__actions">{action}</div>}
     </div>
   )
 }

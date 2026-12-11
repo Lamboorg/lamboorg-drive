@@ -155,6 +155,10 @@ export class DriveService {
     return this.require().rootRef()
   }
 
+  nodeUid(ref: string): Promise<string> {
+    return this.require().nodeUid(ref)
+  }
+
   async list(ref: string): Promise<Listing> {
     const listing = await this.require().list(ref)
     const items = this.offline().annotate(listing.items).map((i) => ({ ...i, synced: this.sync.isTracked(i.id) }))

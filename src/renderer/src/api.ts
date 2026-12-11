@@ -41,6 +41,7 @@ export const api: LamboorgApi = {
   },
   drive: {
     rootRef: () => call('drive:root-ref'),
+    nodeUid: (ref) => call('drive:node-uid', ref),
     list: (ref) => call('drive:list', ref),
     shared: () => call('drive:shared'),
     trash: () => call('drive:trash'),

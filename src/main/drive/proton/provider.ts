@@ -10,7 +10,7 @@ import type {
 import { DriveError } from '../../errors'
 import type { Cancellable, DownloadOptions, DriveProvider, UploadOptions } from '../provider'
 import { ProtonCli } from './cli'
-import { type CliNode, escapeSegment, findUrl, nodeName, nodeRef, toItem } from './mapper'
+import { type CliNode, escapeSegment, findUrl, nodeName, nodeRef, toItem, UID_RE } from './mapper'
 
 const ROOT = '/my-files'
 const META_TIMEOUT = 120_000
@@ -20,6 +20,8 @@ type NodeResult = { uid: string; ok: boolean }
 export class ProtonProvider implements DriveProvider {
   readonly mode = 'proton' as const
   private versionPromise: Promise<{ version?: string; update?: string }>
+  /** uid of My files, learned from the account lookup at startup. */
+  private rootUid?: string
 
   constructor(private cli: ProtonCli) {
     this.versionPromise = cli.version()
@@ -33,8 +35,19 @@ export class ProtonProvider implements DriveProvider {
     return (await this.versionPromise).version
   }
 
+  async nodeUid(ref: string): Promise<string> {
+    const direct = /^\/my-files\/([^/]+)$/.exec(ref)?.[1]
+    if (direct && UID_RE.test(direct)) return direct
+    if (ref === ROOT && this.rootUid) return this.rootUid
+    const node = await this.cli.json<CliNode>(['filesystem', 'info'], [ref], [], { timeoutMs: 60_000 }).promise
+    if (!node?.uid || !UID_RE.test(node.uid)) throw new DriveError("Couldn't look up this folder on Proton.", 'CLI_ERROR')
+    if (ref === ROOT) this.rootUid = node.uid
+    return node.uid
+  }
+
   async account(): Promise<AccountInfo> {
     const root = await this.cli.json<CliNode>(['filesystem', 'info'], [ROOT], [], { timeoutMs: 60_000 }).promise
+    if (root?.uid && UID_RE.test(root.uid)) this.rootUid = root.uid
     const email = root?.ownedBy?.email
     return {
       mode: 'proton',
@@ -184,6 +197,7 @@ export class ProtonProvider implements DriveProvider {
   }
 
   async signOut(): Promise<void> {
+    this.rootUid = undefined
     await this.cli.run(['auth', 'logout'], { lane: 'auth', timeoutMs: 60_000 }).promise
   }
 

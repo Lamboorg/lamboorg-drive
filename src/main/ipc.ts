@@ -65,6 +65,7 @@ export function registerIpc(
 
   // ---- drive
   handle('drive:root-ref', () => service.rootRef())
+  handle('drive:node-uid', (ref: string) => service.nodeUid(str(ref)))
   handle('drive:list', (ref: string) => service.list(str(ref)))
   handle('drive:shared', () => service.shared())
   handle('drive:trash', () => service.trash())

@@ -68,6 +68,10 @@ export class DemoProvider implements DriveProvider {
     return `demo:${ROOT_ID}`
   }
 
+  async nodeUid(_ref: string): Promise<string> {
+    throw new DriveError('Docs and Sheets need a Proton account. Turn off demo mode to use them.', 'CLI_ERROR')
+  }
+
   async account(): Promise<AccountInfo> {
     return { mode: 'demo', email: 'demo@lamboorg.drive', displayName: 'Demo' }
   }

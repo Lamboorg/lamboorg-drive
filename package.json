@@ -1,7 +1,7 @@
 {
   "name": "lamboorg-drive",
   "productName": "Lamboorg Drive",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Lamboorg Drive: a fast, themeable Proton Drive client for Linux with two-way sync, powered by the official proton-drive CLI.",
   "main": "./out/main/index.js",
   "author": "Lamboorg",
