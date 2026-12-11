@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react'
+import { isProtonDocCreateUrl, PROTON_URLS } from '@shared/proton'
 import type { Crumb } from '@shared/types'
 
 /**
@@ -15,7 +16,13 @@ export type Loc =
   | { kind: 'recent' }
   | { kind: 'trash' }
   | { kind: 'settings' }
-  | { kind: 'web'; url: string; title: string }
+  | {
+      kind: 'web'
+      url: string
+      title: string
+      /** Set once a "new document" tab has made its file: the address that opens it (see safeLoc). */
+      openUrl?: string
+    }
 
 export type Section = 'files' | 'shared' | 'recent' | 'trash' | 'settings' | 'web'
 
@@ -53,6 +60,19 @@ const newId = () => `tab-${Date.now().toString(36)}-${(seq++).toString(36)}`
 const makeTab = (loc: Loc = homeLoc()): Tab => ({ id: newId(), history: [loc], index: 0 })
 
 export const currentLoc = (tab: Tab): Loc => tab.history[tab.index]
+
+/**
+ * A docs.proton.me "create" link makes a new blank file every time it loads, so it must only run
+ * from the New menu. Restored, reopened or duplicated tabs open the file it made instead, or
+ * Proton Drive if it never got that far.
+ */
+export function safeLoc(loc: Loc): Loc {
+  if (loc.kind !== 'web' || !isProtonDocCreateUrl(loc.url)) return loc
+  if (loc.openUrl && !isProtonDocCreateUrl(loc.openUrl)) return { kind: 'web', url: loc.openUrl, title: loc.title }
+  return { kind: 'web', url: PROTON_URLS.drive, title: 'Proton Drive' }
+}
+
+const safeTab = (tab: Tab): Tab => ({ ...tab, history: tab.history.map(safeLoc) })
 
 function sameLoc(a: Loc, b: Loc): boolean {
   if (a.kind !== b.kind) return false
@@ -129,7 +149,7 @@ function reducer(state: State, action: Action): State {
     case 'reopen': {
       const [tab, ...rest] = state.closed
       if (!tab) return state
-      const revived = { ...tab, id: newId() }
+      const revived = { ...safeTab(tab), id: newId() }
       return { tabs: [...state.tabs, revived], activeId: revived.id, closed: rest }
     }
     case 'open-singleton': {
@@ -180,7 +200,7 @@ function load(scope: string): State {
     if (raw) {
       const parsed = JSON.parse(raw) as { tabs: Tab[]; activeId: string }
       if (parsed.tabs?.length) {
-        const tabs = parsed.tabs.map((t) => ({ ...t, id: newId(), index: Math.min(t.index, t.history.length - 1) }))
+        const tabs = parsed.tabs.map((t) => ({ ...safeTab(t), id: newId(), index: Math.min(t.index, t.history.length - 1) }))
         const activeIdx = Math.max(0, parsed.tabs.findIndex((t) => t.id === parsed.activeId))
         return { tabs, activeId: tabs[activeIdx].id, closed: [] }
       }

@@ -43,6 +43,8 @@ Arch/CachyOS users can also grab the `.pacman` package from the same release: `s
   drag files onto folders or breadcrumbs to move them
 - **Upload** files or folders (button, Ctrl+U, or drop them from your file manager, even onto a specific folder)
 - **Open** files with your default app, **download**, **rename**, **move to trash** (with Undo), **copy share link**
+- **New document / spreadsheet** (New menu, right-click on empty space, Ctrl+Alt+D / Ctrl+Alt+S): makes a blank
+  Proton Doc or Sheet in the folder you're in and opens it in a tab. Existing Docs and Sheets open straight in a tab too
 - **Available offline**: keeps a local copy in `~/Lamboorg Drive/…`, shown in the Availability column
 - **Shared** (with me / by me), **Recent** (files you opened or downloaded), **Trash** (restore, delete forever, empty)
 - **Account menu**: storage, client settings, and Proton's own **account/Drive settings wrapped inside the
@@ -212,6 +214,7 @@ src/
 | My files · Shared · Recent · Trash | `Alt+1…4` |
 | Search · Refresh | `Ctrl+K` · `Ctrl+R` |
 | New folder · Upload | `Ctrl+Shift+N` · `Ctrl+U` |
+| New Proton document · spreadsheet | `Ctrl+Alt+D` · `Ctrl+Alt+S` |
 | Rename · Trash · Open in new tab | `F2` · `Delete` · middle-click |
 | Settings · DevTools · Quit | `Ctrl+,` · `Ctrl+Shift+I` · `Ctrl+Q` |
 

@@ -1,3 +1,4 @@
+import { UID_RE } from '@shared/proton'
 import type { DriveItem } from '@shared/types'
 
 /** Shape of a node as printed by `proton-drive ... --json` (Drive SDK NodeEntity). */
@@ -24,9 +25,7 @@ export interface CliNode {
   ownedBy?: { email?: string }
 }
 
-/** Matches Drive node uids (`volumeId~nodeId`). Same regex the CLI uses. */
-export const UID_RE =
-  /^([a-zA-Z0-9=_-]{88,108}|[a-zA-Z0-9_-]{22})~([a-zA-Z0-9=_-]{88,108}|[a-zA-Z0-9_-]{22})$/
+export { UID_RE }
 
 /** The CLI splits paths on `/`; a literal slash in a name is written `\/`. */
 export function escapeSegment(name: string): string {

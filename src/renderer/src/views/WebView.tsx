@@ -1,7 +1,9 @@
 import { ArrowLeft, ArrowRight, ExternalLink, Lock, RotateCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { isProtonDocCreateUrl, protonDocKindOfUrl } from '@shared/proton'
 import { api } from '../api'
 import { Spinner } from '../components/common/Spinner'
+import { invalidate } from '../state/query'
 import { type Loc, useTabs } from '../state/tabs'
 
 type WebLoc = Extract<Loc, { kind: 'web' }>
@@ -31,14 +33,27 @@ export function WebView({ loc, tabId }: { loc: WebLoc; tabId: string }) {
   const [nav, setNav] = useState({ back: false, forward: false })
   // Only set src once: later navigations happen inside the webview.
   const [initialSrc] = useState(loc.url)
+  // Latest url/title we've written back to the tab (the effect below outlives re-renders).
+  const latest = useRef<WebLoc>(loc)
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    // A "new document" tab starts on docs.proton.me/…?mode=create. Once Docs has made the file it
+    // switches the address to mode=open; remember that address (openUrl, not url: changing url would
+    // reload this tab) so restoring or reopening the tab opens the same file instead of a new one.
+    let creating = isProtonDocCreateUrl(loc.url)
     const sync = () => {
       try {
-        setUrl(el.getURL())
+        const current = el.getURL()
+        setUrl(current)
         setNav({ back: el.canGoBack(), forward: el.canGoForward() })
+        if (creating && protonDocKindOfUrl(current) && !isProtonDocCreateUrl(current)) {
+          creating = false
+          latest.current = { ...latest.current, openUrl: current }
+          dispatch({ type: 'replace', id: tabId, loc: latest.current })
+          invalidate((k) => k.startsWith('list:') || k === 'recent')
+        }
       } catch {
         /* not ready yet */
       }
@@ -50,7 +65,9 @@ export function WebView({ loc, tabId }: { loc: WebLoc; tabId: string }) {
     }
     const onTitle = (e: Event) => {
       const title = (e as Event & { title?: string }).title
-      if (title) dispatch({ type: 'replace', id: tabId, loc: { ...loc, title: title.replace(/\s*\|\s*Proton.*$/, '') } })
+      if (!title) return
+      latest.current = { ...latest.current, title: title.replace(/\s*\|\s*Proton.*$/, '') }
+      dispatch({ type: 'replace', id: tabId, loc: latest.current })
     }
     el.addEventListener('did-start-loading', onStart)
     el.addEventListener('did-stop-loading', onStop)

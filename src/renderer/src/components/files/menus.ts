@@ -1,7 +1,12 @@
 import {
   Download,
   ExternalLink,
+  FilePlus2,
+  FileSpreadsheet,
+  FileText,
   FolderOpen,
+  FolderPlus,
+  FolderUp,
   FolderSearch,
   HardDriveDownload,
   HardDriveUpload,
@@ -13,6 +18,7 @@ import {
   Trash2,
   XCircle
 } from 'lucide-react'
+import type { ProtonDocKind } from '@shared/proton'
 import type { DriveItem } from '@shared/types'
 import { plural } from '../../lib/format'
 import type { MenuEntry } from '../../state/ui'
@@ -94,5 +100,30 @@ export function itemMenu(sel: DriveItem[], { variant, actions, open, trail }: Me
     { label: 'Rename…', icon: Pencil, hint: 'F2', onSelect: () => void actions.rename(one) },
     { label: 'Move to trash', icon: Trash2, danger: true, hint: 'Del', onSelect: () => void actions.trash([one]) }
   )
+  return entries
+}
+
+interface NewMenuCtx {
+  newFolder: () => void
+  newDoc: (kind: ProtonDocKind) => void
+  /** Adds the upload entries (used for the right-click menu on empty space). */
+  upload?: (kind: 'files' | 'folder') => void
+}
+
+/** The "New" button menu, also shown when right-clicking empty space in a folder. */
+export function newMenu({ newFolder, newDoc, upload }: NewMenuCtx): MenuEntry[] {
+  const entries: MenuEntry[] = [
+    { label: 'New folder…', icon: FolderPlus, hint: 'Ctrl+Shift+N', onSelect: newFolder },
+    { separator: true },
+    { label: 'New document', icon: FileText, hint: 'Ctrl+Alt+D', onSelect: () => newDoc('doc') },
+    { label: 'New spreadsheet', icon: FileSpreadsheet, hint: 'Ctrl+Alt+S', onSelect: () => newDoc('sheet') }
+  ]
+  if (upload) {
+    entries.push(
+      { separator: true },
+      { label: 'Upload files…', icon: FilePlus2, hint: 'Ctrl+U', onSelect: () => upload('files') },
+      { label: 'Upload folder…', icon: FolderUp, onSelect: () => upload('folder') }
+    )
+  }
   return entries
 }

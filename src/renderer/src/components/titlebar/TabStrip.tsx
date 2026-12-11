@@ -1,6 +1,6 @@
 import { CopyPlus, Plus, RotateCcw, X, XSquare } from 'lucide-react'
 import { useRef } from 'react'
-import { currentLoc, locTitle, useTabs } from '../../state/tabs'
+import { currentLoc, locTitle, safeLoc, useTabs } from '../../state/tabs'
 import { useUi } from '../../state/ui'
 import { Tooltip } from '../common/Tooltip'
 import { tabIcon } from './tabIcon'
@@ -47,7 +47,7 @@ export function TabStrip() {
                 e.preventDefault()
                 openMenu({ x: e.clientX, y: e.clientY }, [
                   { label: 'New tab', icon: Plus, hint: 'Ctrl+T', onSelect: () => dispatch({ type: 'new' }) },
-                  { label: 'Duplicate', icon: CopyPlus, onSelect: () => dispatch({ type: 'new', loc }) },
+                  { label: 'Duplicate', icon: CopyPlus, onSelect: () => dispatch({ type: 'new', loc: safeLoc(loc) }) },
                   { separator: true },
                   { label: 'Close tab', icon: X, hint: 'Ctrl+W', onSelect: () => dispatch({ type: 'close', id: tab.id }) },
                   {

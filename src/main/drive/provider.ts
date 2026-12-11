@@ -40,6 +40,8 @@ export interface DriveProvider {
   storage(): Promise<StorageInfo>
 
   rootRef(): string
+  /** Proton node uid (`volumeId~nodeId`) of a folder, for Proton web links such as "new document here". */
+  nodeUid(ref: string): Promise<string>
   list(ref: string): Promise<Listing>
   shared(): Promise<SharedListing>
   trash(): Promise<DriveItem[]>

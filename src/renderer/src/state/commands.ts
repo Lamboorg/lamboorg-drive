@@ -4,7 +4,14 @@ import { useEffect, useRef } from 'react'
  * Global keyboard shortcuts are handled once in App and broadcast as
  * commands; only the visible view reacts to them.
  */
-export type Command = 'focus-search' | 'refresh' | 'new-folder' | 'upload' | 'select-all'
+export type Command =
+  | 'focus-search'
+  | 'refresh'
+  | 'new-folder'
+  | 'new-document'
+  | 'new-spreadsheet'
+  | 'upload'
+  | 'select-all'
 
 const EVENT = 'lamboorg:command'
 

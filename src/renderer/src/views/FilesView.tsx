@@ -1,10 +1,11 @@
-import { ChevronDown, FilePlus2, FolderPlus, FolderUp, UploadCloud } from 'lucide-react'
+import { ChevronDown, FilePlus2, FolderUp, Plus, UploadCloud } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
+import type { ProtonDocKind } from '@shared/proton'
 import type { DriveItem } from '@shared/types'
 import { api } from '../api'
 import { EmptyState } from '../components/common/EmptyState'
 import { ItemsPane } from '../components/files/ItemsPane'
-import { itemMenu } from '../components/files/menus'
+import { itemMenu, newMenu } from '../components/files/menus'
 import { useItemActions } from '../components/files/useItemActions'
 import { Breadcrumbs } from '../components/page/Breadcrumbs'
 import { PageHeader } from '../components/page/PageHeader'
@@ -71,10 +72,27 @@ export function FilesView({ loc, tabId, active }: { loc: FilesLoc; tabId: string
     ])
   }
 
+  const newDoc = (kind: ProtonDocKind) => ref && void actions.newProtonDoc({ id: current.id, ref }, kind)
+
+  const buildNewMenu = (withUpload: boolean) =>
+    newMenu({
+      newFolder: () => ref && void actions.newFolder(ref),
+      newDoc,
+      upload: withUpload ? (kind) => ref && void actions.pickAndUpload(ref, kind) : undefined
+    })
+
+  const showNewMenu = (e: React.MouseEvent) => {
+    if (!ref) return
+    const r = e.currentTarget.getBoundingClientRect()
+    openMenu({ x: r.left, y: r.bottom + 6 }, buildNewMenu(false))
+  }
+
   useCommand(active, {
     'focus-search': () => searchRef.current?.focus(),
     refresh: () => query.refresh(),
     'new-folder': () => ref && void actions.newFolder(ref),
+    'new-document': () => newDoc('doc'),
+    'new-spreadsheet': () => newDoc('sheet'),
     upload: () => ref && void actions.pickAndUpload(ref, 'files')
   })
 
@@ -145,8 +163,8 @@ export function FilesView({ loc, tabId, active }: { loc: FilesLoc; tabId: string
         loading={query.loading && !!items}
         onRefresh={query.refresh}
       >
-        <button className="btn" onClick={() => ref && void actions.newFolder(ref)}>
-          <FolderPlus size={15} /> New folder
+        <button className="btn" onClick={showNewMenu} disabled={!ref}>
+          <Plus size={15} /> New <ChevronDown size={14} className="btn__chev" />
         </button>
         <button className="btn btn--primary" onClick={showUploadMenu}>
           <UploadCloud size={15} /> Upload <ChevronDown size={14} className="btn__chev" />
@@ -171,15 +189,21 @@ export function FilesView({ loc, tabId, active }: { loc: FilesLoc; tabId: string
         onDelete={(sel) => void actions.trash(sel)}
         onRename={(item) => void actions.rename(item)}
         buildMenu={(sel) => itemMenu(sel, { variant: 'files', actions, open, trail: trailNames })}
+        backgroundMenu={ref ? () => buildNewMenu(true) : undefined}
         emptyState={
           <EmptyState
             icon={UploadCloud}
             title="This folder is empty"
-            text="Drop files anywhere on this page, or use Upload."
+            text="Drop files here, upload, or start a new document."
             action={
-              <button className="btn btn--primary" onClick={() => ref && void actions.pickAndUpload(ref, 'files')}>
-                <UploadCloud size={15} /> Upload files
-              </button>
+              <>
+                <button className="btn btn--primary" onClick={() => ref && void actions.pickAndUpload(ref, 'files')}>
+                  <UploadCloud size={15} /> Upload files
+                </button>
+                <button className="btn" onClick={showNewMenu}>
+                  <Plus size={15} /> New <ChevronDown size={14} className="btn__chev" />
+                </button>
+              </>
             }
           />
         }

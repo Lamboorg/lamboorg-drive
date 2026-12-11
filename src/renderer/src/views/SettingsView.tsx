@@ -21,6 +21,7 @@ const SHORTCUTS: [string, string][] = [
   ['Search', 'Ctrl+K'],
   ['Refresh', 'Ctrl+R'],
   ['New folder', 'Ctrl+Shift+N'],
+  ['New document · spreadsheet', 'Ctrl+Alt+D · Ctrl+Alt+S'],
   ['Upload files', 'Ctrl+U'],
   ['Rename', 'F2'],
   ['Move to trash', 'Delete'],

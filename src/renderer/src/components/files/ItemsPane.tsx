@@ -33,6 +33,8 @@ interface Props {
   onRetry?: () => void
   onOpen: (item: DriveItem, opts: { newTab: boolean }) => void
   buildMenu: (selection: DriveItem[]) => MenuEntry[]
+  /** Right-click on empty space (e.g. New folder / document / upload). */
+  backgroundMenu?: () => MenuEntry[]
   onMove?: (items: DriveItem[], target: DriveItem) => void
   onUploadInto?: (target: DriveItem, paths: string[]) => void
   onDelete?: (items: DriveItem[]) => void
@@ -271,7 +273,14 @@ export function ItemsPane(props: Props) {
       onKeyDown={onKeyDown}
       onClick={() => setSelected(new Set())}
       onContextMenu={(e) => {
-        if (e.target === e.currentTarget) e.preventDefault()
+        const target = e.target as HTMLElement
+        if (!props.backgroundMenu || target.closest('button, input, a')) {
+          if (e.target === e.currentTarget) e.preventDefault()
+          return
+        }
+        e.preventDefault()
+        setSelected(new Set())
+        openMenu({ x: e.clientX, y: e.clientY }, props.backgroundMenu())
       }}
     >
       {folderCards && viewMode === 'list' && folders.length > 0 && (

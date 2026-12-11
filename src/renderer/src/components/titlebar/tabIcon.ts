@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
-import { Clock3, Folder, Globe, HardDrive, Settings2, Trash2, Users } from 'lucide-react'
+import { Clock3, FileSpreadsheet, FileText, Folder, Globe, HardDrive, Settings2, Trash2, Users } from 'lucide-react'
+import { protonDocKindOfUrl } from '@shared/proton'
 import type { Loc } from '../../state/tabs'
 
 export function tabIcon(loc: Loc): LucideIcon {
@@ -14,7 +15,9 @@ export function tabIcon(loc: Loc): LucideIcon {
       return Trash2
     case 'settings':
       return Settings2
-    case 'web':
-      return Globe
+    case 'web': {
+      const doc = protonDocKindOfUrl(loc.url)
+      return doc === 'sheet' ? FileSpreadsheet : doc === 'doc' ? FileText : Globe
+    }
   }
 }

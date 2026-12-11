@@ -11,6 +11,7 @@ import {
   Folder,
   Presentation
 } from 'lucide-react'
+import { protonDocKind } from '@shared/proton'
 import type { DriveItem } from '@shared/types'
 
 export type FileCategory =
@@ -26,6 +27,7 @@ export type FileCategory =
   | 'archive'
   | 'text'
   | 'proton-doc'
+  | 'proton-sheet'
   | 'other'
 
 const EXT: Record<string, FileCategory> = {
@@ -45,6 +47,7 @@ const EXT: Record<string, FileCategory> = {
 export function categoryOf(item: Pick<DriveItem, 'type' | 'name' | 'mediaType'>): FileCategory {
   if (item.type === 'folder') return 'folder'
   const mt = item.mediaType ?? ''
+  if (protonDocKind(mt) === 'sheet') return 'proton-sheet'
   if (mt.startsWith('application/vnd.proton')) return 'proton-doc'
   const ext = item.name.split('.').pop()?.toLowerCase() ?? ''
   if (EXT[ext]) return EXT[ext]
@@ -69,6 +72,7 @@ const ICONS: Record<FileCategory, LucideIcon> = {
   archive: FileArchive,
   text: FileText,
   'proton-doc': FileText,
+  'proton-sheet': FileSpreadsheet,
   other: File
 }
 
@@ -89,9 +93,16 @@ const LABELS: Record<FileCategory, string> = {
   archive: 'Archive',
   text: 'Text',
   'proton-doc': 'Proton Doc',
+  'proton-sheet': 'Proton Sheet',
   other: 'File'
 }
 
 export function kindLabel(item: Pick<DriveItem, 'type' | 'name' | 'mediaType'>): string {
   return LABELS[categoryOf(item)]
+}
+
+/** Proton Docs/Sheets open in docs.proton.me instead of being downloaded. */
+export function isProtonDoc(item: Pick<DriveItem, 'type' | 'name' | 'mediaType'>): boolean {
+  const cat = categoryOf(item)
+  return cat === 'proton-doc' || cat === 'proton-sheet'
 }

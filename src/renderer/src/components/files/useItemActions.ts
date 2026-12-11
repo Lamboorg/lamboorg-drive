@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import { PROTON_URLS } from '@shared/proton'
+import { PROTON_URLS, type ProtonDocKind, protonDocKind, protonDocUrl, UID_RE } from '@shared/proton'
 import type { DriveItem } from '@shared/types'
 import { api, errorCode, errorMessage, notifyIfSignedOut, toRef } from '../../api'
-import { categoryOf } from '../../lib/fileTypes'
+import { isProtonDoc } from '../../lib/fileTypes'
 import { plural } from '../../lib/format'
 import { invalidate } from '../../state/query'
 import { useSettings } from '../../state/settings'
@@ -31,8 +31,15 @@ export function useItemActions() {
 
     const actions = {
       async openFile(item: DriveItem) {
-        if (categoryOf(item) === 'proton-doc') {
-          dispatch({ type: 'open-singleton', loc: { kind: 'web', url: PROTON_URLS.drive, title: 'Proton Drive' } })
+        if (isProtonDoc(item)) {
+          // Open the doc itself in Proton Docs; anything we can't link to goes to Drive web.
+          const kind = protonDocKind(item.mediaType)
+          const url = kind && protonDocUrl(kind, 'open', item.id)
+          dispatch({
+            type: 'open-singleton',
+            loc: url ? { kind: 'web', url, title: item.name } : { kind: 'web', url: PROTON_URLS.drive, title: 'Proton Drive' }
+          })
+          invalidate((k) => k === 'recent')
           return
         }
         try {
@@ -65,6 +72,21 @@ export function useItemActions() {
           confirmLabel: 'Rename'
         })
         if (name && name !== item.name) await run(() => api.drive.rename(toRef(item), name))
+      },
+
+      /** New blank Proton Doc / Sheet in `folder`, opened in its own tab like Proton Drive web does. */
+      async newProtonDoc(folder: { id: string; ref: string }, kind: ProtonDocKind) {
+        try {
+          const uid = UID_RE.test(folder.id) ? folder.id : await api.drive.nodeUid(folder.ref)
+          const url = protonDocUrl(kind, 'create', uid)
+          if (!url) throw new Error("Couldn't look up this folder on Proton.")
+          dispatch({ type: 'new', loc: { kind: 'web', url, title: kind === 'doc' ? 'New document' : 'New spreadsheet' } })
+          // The file appears once Docs saves it; refetch this folder when you come back to it.
+          invalidate((k) => k === `list:${folder.ref}`)
+        } catch (err) {
+          notifyIfSignedOut(err)
+          ui.toast(errorMessage(err), { kind: 'error' })
+        }
       },
 
       async newFolder(parentRef: string) {

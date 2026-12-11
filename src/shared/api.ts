@@ -40,6 +40,7 @@ export interface LamboorgApi {
   }
   drive: {
     rootRef(): Promise<string>
+    nodeUid(ref: string): Promise<string>
     list(ref: string): Promise<Listing>
     shared(): Promise<SharedListing>
     trash(): Promise<DriveItem[]>

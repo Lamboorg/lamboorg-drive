@@ -33,6 +33,7 @@ export class MemoryProvider implements DriveProvider {
   }
 
   rootRef = () => 'mem:root'
+  nodeUid = async (ref: string) => ref
   account = async () => ({ mode: 'proton' as const })
   storage = async () => ({})
   shared = async () => ({ byMe: [], withMe: [] })
